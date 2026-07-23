@@ -157,41 +157,6 @@ it. The fix is straightforward and already supported by the code
 sandbox's single-CPU-core environment; I'd revisit this before pointing the
 model at anything higher-stakes than a portfolio demo.
 
-## Testing
-
-```bash
-pytest tests/ -v   # 18 tests, data pipeline / model shapes+gradients / inference schema
-```
-
-Data and model tests run against a synthetic fixture (not the real 57MB
-dataset), so CI doesn't need the dataset checked out. Inference tests are
-skipped automatically if no trained checkpoint is present.
-
-## Deployment
-
-Baked directly into the Django portfolio site (`deployment/django_snippet/`),
-following the same pattern as the airfoil and audio-denoising projects:
-a module-level `DefectPredictor` singleton loaded once per worker process,
-a `/defect-inspector/api/predict/` endpoint that accepts an uploaded image
-and returns class probabilities plus a base64-encoded Grad-CAM overlay, and a
-drop-zone frontend with an "expert details" toggle for the per-class metrics
-table. See `deployment/django_snippet/README` inline comments for the
-three integration steps (copy the checkpoint, add the package to the
-Python path, wire up urls.py).
-
-## What I'd do with more time/compute
-
-- Train at 128–224px on a GPU to sharpen Grad-CAM localization (the current
-  IoU numbers point directly at resolution as the bottleneck, not architecture).
-- Collect more minority-class examples (fray, crack) before trusting their
-  recall numbers for anything beyond a demo.
-- Add the ResNet18/MobileNetV2 transfer-learning path (already implemented
-  in `models.py`, unused here only because ImageNet weight downloads were
-  blocked in the training sandbox) as a proper baseline comparison.
-- Swap the JSON-lines experiment log for MLflow if this grows past a handful
-  of architectures — the integration point (`ExperimentLogger.log_run`) is
-  already isolated to one function.
-
 ## Citation
 
 If you use the dataset: Huang, Y., Qiu, C., Wang, X., Wang, S., & Yuan, K.
