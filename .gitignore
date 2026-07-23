@@ -1,0 +1,10 @@
+data/MT_*/
+data/manifest.csv
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+/artifacts/models/*.pt
+!.gitkeep
+venv/

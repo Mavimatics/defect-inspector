@@ -1,0 +1,302 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Automated Visual Quality Inspection — Abel Maviano Jonathan{% endblock %}
+
+{% block content %}
+<style>
+  /* Scoped to this page only, namespaced per project convention to avoid
+     collisions with main.css (see .project-airfoil / .project-audio). */
+  .project-defect-inspector {
+    font-family: "IBM Plex Sans", sans-serif;
+    color: #1a1a1a;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+  }
+  .project-defect-inspector h1 {
+    font-family: "Lora", serif;
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+  }
+  .project-defect-inspector .subtitle {
+    color: #4b5563;
+    margin-bottom: 2rem;
+  }
+  .project-defect-inspector .badge-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .project-defect-inspector .badge {
+    background: #eef2ff;
+    color: #1a56db;
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .project-defect-inspector .card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    background: #fff;
+  }
+  .project-defect-inspector .dropzone {
+    border: 2px dashed #1a56db;
+    border-radius: 12px;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: #1a56db;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .project-defect-inspector .dropzone.dragover {
+    background: #eef2ff;
+  }
+  .project-defect-inspector .dropzone input {
+    display: none;
+  }
+  .project-defect-inspector .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 640px) {
+    .project-defect-inspector .result-grid { grid-template-columns: 1fr; }
+  }
+  .project-defect-inspector .result-grid img {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+  }
+  .project-defect-inspector .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.85rem;
+  }
+  .project-defect-inspector .prob-label {
+    width: 100px;
+    flex-shrink: 0;
+  }
+  .project-defect-inspector .prob-bar-bg {
+    flex-grow: 1;
+    background: #f3f4f6;
+    border-radius: 4px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .project-defect-inspector .prob-bar-fill {
+    height: 100%;
+    background: #1a56db;
+    border-radius: 4px;
+  }
+  .project-defect-inspector .prob-bar-fill.defect { background: #e05252; }
+  .project-defect-inspector .verdict {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  .project-defect-inspector .verdict.ok { color: #16a34a; }
+  .project-defect-inspector .verdict.defect { color: #dc2626; }
+  .project-defect-inspector .expert-toggle {
+    font-size: 0.85rem;
+    color: #1a56db;
+    cursor: pointer;
+    text-decoration: underline;
+    margin: 1rem 0;
+    display: inline-block;
+  }
+  .project-defect-inspector .expert-panel {
+    display: none;
+    background: #f9fafb;
+    border-left: 3px solid #1a56db;
+    padding: 1rem;
+    font-size: 0.9rem;
+    color: #374151;
+  }
+  .project-defect-inspector .expert-panel.open { display: block; }
+  .project-defect-inspector .metrics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .project-defect-inspector .metrics-table td, .project-defect-inspector .metrics-table th {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+  }
+</style>
+
+<div class="project-defect-inspector">
+  <h1>Automated Visual Quality Inspection for Manufacturing</h1>
+  <p class="subtitle">
+    A defect-detection classifier for precision-manufactured components — trained
+    end-to-end, evaluated honestly under severe class imbalance, and explained
+    with Grad-CAM. Upload a surface image below and the model will flag it.
+  </p>
+
+  <div class="badge-row">
+    <span class="badge">PyTorch</span>
+    <span class="badge">Class-imbalance-aware training</span>
+    <span class="badge">Grad-CAM explainability</span>
+    <span class="badge">73.4% test accuracy · 0.45 macro-F1</span>
+  </div>
+
+  <div class="card">
+    <p style="margin-bottom:1rem;">
+      In precision-manufactured parts — bearings, cast components, and yes,
+      landing-gear hardware — a surface defect that escapes visual inspection
+      can propagate into a safety-critical failure. Manual inspection doesn't
+      scale, and factory networks are often air-gapped, so this model is
+      trained entirely from scratch — no internet-hosted pretrained weights
+      required. Try it on a tile surface image below (or use one of the
+      dataset's own held-out test images).
+    </p>
+
+    <div class="dropzone" id="dropzone">
+      <p id="dropzone-label">Drop an image here, or click to choose one</p>
+      <input type="file" id="file-input" accept="image/*" />
+    </div>
+
+    <div id="result" style="display:none;">
+      <div class="result-grid">
+        <div>
+          <p style="font-size:0.8rem;color:#6b7280;margin-bottom:0.3rem;">Uploaded image</p>
+          <img id="uploaded-preview" src="" alt="Uploaded surface image" />
+        </div>
+        <div>
+          <p style="font-size:0.8rem;color:#6b7280;margin-bottom:0.3rem;">Grad-CAM: where the model is looking</p>
+          <img id="gradcam-preview" src="" alt="Grad-CAM overlay" />
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem;">
+        <p class="verdict" id="verdict"></p>
+        <div id="prob-bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <span class="expert-toggle" id="expert-toggle">Show model details ▾</span>
+  <div class="expert-panel" id="expert-panel">
+    <p style="margin-bottom:0.5rem;">
+      Backbone: custom residual CNN (~780K params), trained from scratch on
+      the <a href="https://github.com/abin24/Magnetic-tile-defect-datasets." target="_blank" rel="noopener">Magnetic Tile Surface Defect dataset</a>
+      (Huang et al.) — 1,344 grayscale images across 6 classes, natively
+      imbalanced (no-defect: 70.8%, fray: 2.4%). Class imbalance handled via
+      sqrt-smoothed class-balanced sampling; evaluated on a held-out,
+      stratified test split.
+    </p>
+    <table class="metrics-table">
+      <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead>
+      <tbody>
+        <tr><td>no_defect</td><td>0.81</td><td>0.91</td><td>0.86</td><td>143</td></tr>
+        <tr><td>blowhole</td><td>0.38</td><td>0.17</td><td>0.23</td><td>18</td></tr>
+        <tr><td>break</td><td>0.29</td><td>0.31</td><td>0.30</td><td>13</td></tr>
+        <tr><td>crack</td><td>0.38</td><td>0.38</td><td>0.38</td><td>8</td></tr>
+        <tr><td>fray</td><td>1.00</td><td>0.20</td><td>0.33</td><td>5</td></tr>
+        <tr><td>uneven</td><td>0.73</td><td>0.50</td><td>0.59</td><td>16</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:0.5rem;">
+      Full write-up, training code, and honest discussion of the small-test-set
+      variance on rare classes is in the
+      <a href="https://github.com/Mavimatics/defect-inspector" target="_blank" rel="noopener">GitHub repo</a>.
+    </p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('file-input');
+  const resultBox = document.getElementById('result');
+  const uploadedPreview = document.getElementById('uploaded-preview');
+  const gradcamPreview = document.getElementById('gradcam-preview');
+  const verdict = document.getElementById('verdict');
+  const probBars = document.getElementById('prob-bars');
+  const expertToggle = document.getElementById('expert-toggle');
+  const expertPanel = document.getElementById('expert-panel');
+
+  expertToggle.addEventListener('click', () => {
+    expertPanel.classList.toggle('open');
+    expertToggle.textContent = expertPanel.classList.contains('open')
+      ? 'Hide model details ▴' : 'Show model details ▾';
+  });
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFile(e.target.files[0]);
+  });
+
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+    return match ? match[2] : null;
+  }
+
+  async function handleFile(file) {
+    uploadedPreview.src = URL.createObjectURL(file);
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    document.getElementById('dropzone-label').textContent = 'Analyzing…';
+
+    try {
+      const resp = await fetch("{% url 'defect_inspector_predict_api' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
+        body: formData,
+      });
+      const data = await resp.json();
+      if (data.error) { throw new Error(data.error); }
+      renderResult(data);
+    } catch (err) {
+      document.getElementById('dropzone-label').textContent = 'Something went wrong — try another image.';
+      return;
+    }
+    document.getElementById('dropzone-label').textContent = 'Drop an image here, or click to choose one';
+  }
+
+  function renderResult(data) {
+    resultBox.style.display = 'block';
+    gradcamPreview.src = data.gradcam_overlay_png_base64;
+
+    verdict.textContent = data.is_defective
+      ? `⚠ Defect detected: ${data.predicted_class}`
+      : '✓ No defect detected';
+    verdict.className = 'verdict ' + (data.is_defective ? 'defect' : 'ok');
+
+    probBars.innerHTML = '';
+    const entries = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
+    for (const [name, p] of entries) {
+      const row = document.createElement('div');
+      row.className = 'prob-row';
+      row.innerHTML = `
+        <span class="prob-label">${name}</span>
+        <div class="prob-bar-bg">
+          <div class="prob-bar-fill ${name === 'no_defect' ? '' : 'defect'}" style="width:${(p * 100).toFixed(1)}%"></div>
+        </div>
+        <span>${(p * 100).toFixed(1)}%</span>
+      `;
+      probBars.appendChild(row);
+    }
+  }
+})();
+</script>
+{% endblock %}

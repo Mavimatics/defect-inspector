@@ -1,0 +1,51 @@
+{
+  "no_defect": {
+    "precision": 0.8074534161490683,
+    "recall": 0.9090909090909091,
+    "f1-score": 0.8552631578947368,
+    "support": 143.0
+  },
+  "blowhole": {
+    "precision": 0.375,
+    "recall": 0.16666666666666666,
+    "f1-score": 0.23076923076923078,
+    "support": 18.0
+  },
+  "break": {
+    "precision": 0.2857142857142857,
+    "recall": 0.3076923076923077,
+    "f1-score": 0.2962962962962963,
+    "support": 13.0
+  },
+  "crack": {
+    "precision": 0.375,
+    "recall": 0.375,
+    "f1-score": 0.375,
+    "support": 8.0
+  },
+  "fray": {
+    "precision": 1.0,
+    "recall": 0.2,
+    "f1-score": 0.3333333333333333,
+    "support": 5.0
+  },
+  "uneven": {
+    "precision": 0.7272727272727273,
+    "recall": 0.5,
+    "f1-score": 0.5925925925925926,
+    "support": 16.0
+  },
+  "accuracy": 0.7339901477832512,
+  "macro avg": {
+    "precision": 0.5950734048560135,
+    "recall": 0.40974164724164724,
+    "f1-score": 0.44720910181436496,
+    "support": 203.0
+  },
+  "weighted avg": {
+    "precision": 0.7170762948766803,
+    "recall": 0.7339901477832512,
+    "f1-score": 0.7116082646935642,
+    "support": 203.0
+  }
+}
